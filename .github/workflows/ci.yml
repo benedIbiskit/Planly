@@ -68,6 +68,7 @@ jobs:
           version: "0.13.16"
       - name: Install dependencies
         run: uv sync --locked
+      # The host runner reaches PostgreSQL through its published loopback port.
       - name: Migrations
         env:
           DATABASE_URL: postgresql://postgres:${{ github.run_id }}@127.0.0.1:${{ job.services.postgres.ports[5432] }}/planly_test
