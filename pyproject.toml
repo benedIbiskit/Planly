@@ -16,3 +16,6 @@ dev = [
     "pre-commit>=4,<5",
     "ruff==0.17.1",
 ]
+
+[tool.mypy]
+plugins = ["pydantic.mypy"]
