@@ -176,18 +176,33 @@ error: failed to push some refs to 'https://github.com/benedIbiskit/Planly.git'
 > правило «Require status checks to pass» и добавить в обязательные проверки джобы
 > линтера и тестов. До этого зелёный пайплайн не является условием merge.
 
-## Как запустить тесты
+## Как запустить тесты локально
 
-TODO (модуль 3): тестов пока нет, раздел появится вместе с ними.
-
-Сейчас выполняется ручная проверка приложения:
+Установите зависимости и запустите быструю проверку API.
 
 ```bash
 uv sync --locked
-uv run --locked uvicorn main:app --reload
+uv run --locked pytest
 ```
 
-В другом окне откройте `http://127.0.0.1:8000/`, `/health`, `/docs` и `/openapi.json`. Перед запуском задайте `DATABASE_URL`. Без неё приложение завершится на этапе проверки настроек. Для проверки HTTP 200 запустите стек по README. Дополнительно проверьте `/version`: ожидается `{"version":"0.2.0","team":"Planly"}`. Для PR только с документацией запуск не требуется: неприменимость отмечается в PR. Полная инструкция окружения находится в README.
+Для полной проверки создайте отдельную пустую базу PostgreSQL `planly_test`.
+Подставьте данные доступа своей тестовой базы. В Bash:
+
+```bash
+export DATABASE_URL='postgresql://postgres:<пароль>@127.0.0.1:5432/planly_test'
+export TEST_DATABASE_URL="$DATABASE_URL"
+uv run --locked alembic upgrade head
+uv run --locked pytest --cov=main --cov=settings --cov-report=term-missing
+```
+
+В PowerShell:
+
+```powershell
+$env:DATABASE_URL = 'postgresql://postgres:<пароль>@127.0.0.1:5432/planly_test'
+$env:TEST_DATABASE_URL = $env:DATABASE_URL
+uv run --locked alembic upgrade head
+uv run --locked pytest --cov=main --cov=settings --cov-report=term-missing
+```
 
 ## Встречи команды
 

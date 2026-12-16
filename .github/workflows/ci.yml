@@ -2,7 +2,7 @@ name: CI
 
 on:
   pull_request:
-    branches: [main, feature/app-configuration]
+    branches: [main, feature/app-configuration, feature/ci-lint, feature/tests-migrations]
   push:
     branches: [main]
 
@@ -41,3 +41,69 @@ jobs:
           docker run --rm -v "$GITHUB_WORKSPACE:/repo:ro" -w /repo
           zricethezav/gitleaks:v8.28.0
           dir . --redact --no-banner --no-color
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: planly_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ${{ github.run_id }}
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres -d planly_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.3.0
+        with:
+          version: "0.13.16"
+      - name: Install dependencies
+        run: uv sync --locked
+      - name: Migrations
+        env:
+          DATABASE_URL: postgresql://postgres:${{ github.run_id }}@127.0.0.1:${{ job.services.postgres.ports[5432] }}/planly_test
+        run: uv run --locked alembic upgrade head
+      - name: pytest
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:${{ github.run_id }}@127.0.0.1:${{ job.services.postgres.ports[5432] }}/planly_test
+        run: uv run --locked pytest --cov=main --cov=settings --cov-report=term-missing
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build image
+        run: docker build --tag planly:ci .
+
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [lint, secrets, test, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Publish image to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:sha-${GITHUB_SHA}"
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker build --tag "$image" .
+          docker push "$image"
