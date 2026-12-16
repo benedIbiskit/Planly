@@ -3,6 +3,7 @@ import logging
 import psycopg
 from fastapi import FastAPI, Response, status
 
+from request_logging import RequestLoggingMiddleware
 from settings import get_settings
 
 settings = get_settings()
@@ -17,6 +18,7 @@ app = FastAPI(
 )
 
 TEAM_NAME = "Planly"
+app.add_middleware(RequestLoggingMiddleware)
 logger = logging.getLogger("uvicorn.error")
 
 
