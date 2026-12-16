@@ -1,4 +1,8 @@
-from fastapi import FastAPI
+import logging
+import os
+
+import psycopg
+from fastapi import FastAPI, Response, status
 
 app = FastAPI(
     title="Planly",
@@ -7,6 +11,7 @@ app = FastAPI(
 )
 
 TEAM_NAME = "Planly"
+logger = logging.getLogger("uvicorn.error")
 
 
 @app.get("/")
@@ -15,10 +20,23 @@ async def root() -> dict[str, str]:
     return {"message": "Hello World"}
 
 
-@app.get("/health")
-async def health_check() -> dict[str, str]:
-    """Health check endpoint."""
-    return {"status": "healthy"}
+@app.get("/health", responses={503: {"description": "PostgreSQL недоступен"}})
+def health_check(response: Response) -> dict[str, str]:
+    """Проверить, отвечает ли PostgreSQL на запрос."""
+    database_url = os.environ.get("DATABASE_URL")
+    if not database_url:
+        response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+        return {"status": "unhealthy", "database": "DATABASE_URL is not set"}
+
+    try:
+        with psycopg.connect(database_url, connect_timeout=3) as connection:
+            connection.execute("SELECT 1")
+    except psycopg.Error as error:
+        logger.warning("PostgreSQL health check failed (%s)", type(error).__name__)
+        response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+        return {"status": "unhealthy", "database": "unavailable"}
+
+    return {"status": "healthy", "database": "ok"}
 
 
 @app.get("/version")
