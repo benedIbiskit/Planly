@@ -20,7 +20,7 @@ Planly — приложение для управления подписками
 
 ## Статус
 
-Проект в разработке. Практика №3: контейнерный запуск API и PostgreSQL. Управление подписками будет реализовано на следующих этапах.
+Проект в разработке. В ветках практик реализованы базовое API, контейнерный запуск с PostgreSQL, миграция таблицы подписок, CI и конфигурация развёртывания через Caddy. CRUD подписок и публичное развёртывание ещё предстоят.
 
 ## Установка и запуск
 
@@ -88,8 +88,10 @@ uv run --locked uvicorn main:app --reload
 | `GET /` | `{"message": "Hello World"}` |
 | `GET /health` | HTTP 200 и `{"status":"healthy","database":"ok"}` при доступной PostgreSQL. HTTP 503 при отсутствии подключения. |
 | `GET /version` | `{"version": "0.2.0", "team": "Planly"}` |
-| `/docs` | Интерактивная документация Swagger UI |
-| `/openapi.json` | Схема OpenAPI |
+| `/docs` | Swagger UI в `dev`. В `prod` — HTTP 404. |
+| `/openapi.json` | Схема в `dev`. В `prod` — HTTP 404. |
+
+[Снимок схемы OpenAPI](docs/openapi.json) доступен в репозитории.
 
 Версия API — **0.2.0**, имя команды — **Planly**. Источник версии один: `app.version`; он используется в `GET /version`, OpenAPI и Swagger UI.
 
@@ -103,10 +105,27 @@ Invoke-RestMethod http://127.0.0.1:8000/version
 
 Для остановки сервера нажмите `Ctrl+C`. Окружение `.venv/` создаёт uv. Оно исключено из Git.
 
+## Развёртывание
+
+[Инструкция для сервера](deploy/README.md) описывает запуск готового образа из GHCR, настройку Caddy, проверку HTTPS и поиск запроса в JSON-логах.
+
+## Архитектурные решения
+
+| ADR | Статус |
+| --- | --- |
+| [001 — Стратегия ветвления](docs/adr/001-branching-strategy.md) | Принято |
+| [002 — Менеджер зависимостей](docs/adr/002-dependency-manager.md) | Принято |
+| [003 — Конфигурация](docs/adr/003-configuration.md) | Предложено |
+| [004 — Проверки CI](docs/adr/004-ci-pipeline.md) | Предложено |
+| [005 — Тесты, миграции и образы](docs/adr/005-tests-and-images.md) | Предложено |
+| [006 — Серверное развёртывание](docs/adr/006-server-deployment.md) | Предложено |
+
 ## Участие в разработке
 
 Правила ветвления, коммитов и ревью: [CONTRIBUTING.md](CONTRIBUTING.md).
 Отчёт практики №1: [docs/practice-1.md](docs/practice-1.md). Он сохраняет состояние на момент подготовки; фактическое слияние подтверждается [PR №1](https://github.com/benedIbiskit/Planly/pull/1).
+
+Материалы защиты — [чек-лист](docs/defense-checklist.md) и [сценарий репетиции](docs/defense-rehearsal.md).
 
 ## Лицензия
 
