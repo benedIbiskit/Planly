@@ -12,58 +12,80 @@ Planly — приложение для управления подписками
 
 ## Стек технологий
 
-- Python 3.11+ (проверено на Python 3.12).
+- Python 3.12 — окружение разработки и контейнер. Минимальная версия проекта — Python 3.11.
 - FastAPI — HTTP API и автоматическая документация OpenAPI.
 - Uvicorn — сервер приложения.
 - Git и GitHub — версии кода и Code Review.
-- PostgreSQL, Docker и GitHub Actions — планируются в следующих практиках.
+- PostgreSQL 16, Docker Compose и uv — база данных, запуск стека и зависимости.
 
 ## Статус
 
-Проект в разработке. Практика №1: инфраструктура команды и базовое приложение. Управление подписками будет реализовано на следующих этапах.
+Проект в разработке. Практика №3: контейнерный запуск API и PostgreSQL. Управление подписками будет реализовано на следующих этапах.
 
 ## Установка и запуск
 
-### Клонирование
+Клонируйте репозиторий и выполняйте команды из его корня.
 
 ```bash
 git clone https://github.com/benedIbiskit/Planly.git
 cd Planly
 ```
 
-Приложение практики №1 находится в `main`. Для разработки создавайте отдельную ветку по правилам CONTRIBUTING.md.
+### Запуск через Docker Compose
 
-### Виртуальное окружение
+Нужны запущенный Docker Engine, Compose v2 и свободный порт 8000.
 
-На macOS/Linux:
+1. Создайте `.env` рядом с `compose.yaml`.
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   В PowerShell используйте `Copy-Item .env.example .env`.
+   Замените `changeme` в `.env` своим локальным паролем из латинских букв и цифр.
+   Если порт 8000 занят, укажите, например, `APP_PORT=8001`.
+
+2. Запустите стек.
+
+   ```bash
+   docker compose up --build
+   ```
+
+3. Во втором терминале проверьте состояние базы и ответ API.
+
+   ```bash
+   docker compose ps
+   curl -i http://127.0.0.1:8000/health
+   ```
+
+   В PowerShell используйте `curl.exe -i http://127.0.0.1:8000/health`.
+   У сервиса `db` ожидается состояние `healthy`. API возвращает HTTP 200 и
+   `{"status":"healthy","database":"ok"}`. Если поменяли `APP_PORT`, используйте его в URL.
+
+`Ctrl+C` останавливает запущенный в терминале стек. Команда `docker compose down` удаляет
+контейнеры и сохраняет том базы. Для проверки холодного старта на одноразовых данных
+выполните `docker compose down -v`, затем снова `docker compose up --build`.
+Ключ `-v` удаляет данные базы. Изменение пароля уже инициализированной базы требует смены
+пароля роли PostgreSQL либо пересоздания одноразового тома.
+
+### Локальная разработка без Docker
+
+Установите [uv](https://docs.astral.sh/uv/getting-started/installation/).
 
 ```bash
-python3 -m venv venv
-source venv/bin/activate
+uv sync --locked
+uv run --locked uvicorn main:app --reload
 ```
 
-На Windows (PowerShell):
+Без `DATABASE_URL` маршрут `/health` вернёт HTTP 503. Для работы с локальной
+PostgreSQL задайте `DATABASE_URL` в окружении процесса Uvicorn.
 
-```powershell
-python -m venv venv
-.\venv\Scripts\Activate.ps1
-```
-
-### Зависимости и сервер
-
-После активации окружения:
-
-```bash
-python -m pip install -r requirements.txt
-uvicorn main:app --reload
-```
-
-Сервер доступен по адресу `http://127.0.0.1:8000`.
+### API
 
 | Адрес | Результат |
 | --- | --- |
 | `GET /` | `{"message": "Hello World"}` |
-| `GET /health` | `{"status": "healthy"}` |
+| `GET /health` | HTTP 200 и `{"status":"healthy","database":"ok"}` при доступной PostgreSQL. HTTP 503 при отсутствии подключения. |
 | `GET /version` | `{"version": "0.2.0", "team": "Planly"}` |
 | `/docs` | Интерактивная документация Swagger UI |
 | `/openapi.json` | Схема OpenAPI |
@@ -78,7 +100,7 @@ Invoke-RestMethod http://127.0.0.1:8000/version
 
 Ожидаемые поля: `version = 0.2.0`, `team = Planly`. В `/openapi.json` поле `info.version` также равно `0.2.0`; в `/docs` отображается та же версия.
 
-Для остановки сервера нажмите `Ctrl+C`. Окружение `venv/` создаётся локально и исключено из Git.
+Для остановки сервера нажмите `Ctrl+C`. Окружение `.venv/` создаёт uv. Оно исключено из Git.
 
 ## Участие в разработке
 
