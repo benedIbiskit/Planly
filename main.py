@@ -47,3 +47,15 @@ def health_check(response: Response) -> dict[str, str]:
 async def version() -> dict[str, str]:
     """Версия приложения и команда-владелец."""
     return {"version": app.version, "team": TEAM_NAME}
+
+
+@app.get("/subscriptions/statuses")
+def subscription_statuses() -> dict[str, int]:
+    with psycopg.connect(
+        settings.database_url.get_secret_value(),
+        connect_timeout=settings.db_connect_timeout,
+    ) as connection:
+        rows = connection.execute(
+            "SELECT status, count(*) FROM subscriptions GROUP BY status"
+        ).fetchall()
+    return {subscription_status: count for subscription_status, count in rows}
