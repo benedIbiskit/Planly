@@ -77,8 +77,9 @@ uv sync --locked
 uv run --locked uvicorn main:app --reload
 ```
 
-Без `DATABASE_URL` маршрут `/health` вернёт HTTP 503. Для работы с локальной
-PostgreSQL задайте `DATABASE_URL` в окружении процесса Uvicorn.
+Перед локальным запуском задайте `DATABASE_URL` для своей PostgreSQL. Без неё приложение завершится при старте с ошибкой конфигурации. При недоступной базе `/health` возвращает HTTP 503.
+
+В Compose режим задаётся через `APP_ENV` в `.env`: в `dev` доступен `/docs`, в `prod` он возвращает HTTP 404. После изменения режима повторите `docker compose up -d`.
 
 ### API
 

@@ -187,7 +187,7 @@ uv sync --locked
 uv run --locked uvicorn main:app --reload
 ```
 
-В другом окне откройте `http://127.0.0.1:8000/`, `/health`, `/docs` и `/openapi.json`. Без `DATABASE_URL` ожидается HTTP 503 на `/health`. Для проверки HTTP 200 запустите стек по README. Дополнительно проверьте `/version`: ожидается `{"version":"0.2.0","team":"Planly"}`. Для PR только с документацией запуск не требуется: неприменимость отмечается в PR. Полная инструкция окружения находится в README.
+В другом окне откройте `http://127.0.0.1:8000/`, `/health`, `/docs` и `/openapi.json`. Перед запуском задайте `DATABASE_URL`. Без неё приложение завершится на этапе проверки настроек. Для проверки HTTP 200 запустите стек по README. Дополнительно проверьте `/version`: ожидается `{"version":"0.2.0","team":"Planly"}`. Для PR только с документацией запуск не требуется: неприменимость отмечается в PR. Полная инструкция окружения находится в README.
 
 ## Встречи команды
 
@@ -215,3 +215,7 @@ uv run --locked uvicorn main:app --reload
 | Преподаватель andrey-limasov | Вопросы по требованиям курса | [GitHub @andrey-limasov](https://github.com/andrey-limasov) |
 
 Общий канал — [Issues Planly](https://github.com/benedIbiskit/Planly/issues) и обсуждения PR; время ответа — **24 часа**. До появления логина Артема адресные вопросы ему передаёт Егор; приглашение в репозиторий отправляет Владислав после получения логина.
+
+## Проверки перед коммитом
+
+Запустите Docker, выполните `uv sync --locked` и установите хуки командой `uv run --locked pre-commit install`. Базовые проверки можно запустить через `uv run --locked pre-commit run --all-files`. Gitleaks проверяет staged diff перед коммитом и скрывает значения находок.
