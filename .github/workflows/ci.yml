@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main, feature/app-configuration]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.3.0
+        with:
+          version: "0.13.16"
+      - name: Install dependencies
+        run: uv sync --locked
+      - name: ruff check
+        run: uv run --locked ruff check .
+      - name: ruff format --check
+        run: uv run --locked ruff format --check .
+      - name: mypy
+        run: uv run --locked mypy .
+
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: gitleaks (files)
+        run: >-
+          docker run --rm -v "$GITHUB_WORKSPACE:/repo:ro" -w /repo
+          zricethezav/gitleaks:v8.28.0
+          dir . --redact --no-banner --no-color
