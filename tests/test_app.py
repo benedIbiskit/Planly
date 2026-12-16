@@ -72,3 +72,19 @@ def test_health_and_migration(
         ).fetchone()
         assert row is not None
         assert row[0] == "subscriptions"
+
+
+def test_subscription_statuses(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    database_url = os.environ.get("TEST_DATABASE_URL")
+    if not database_url:
+        pytest.skip("Set TEST_DATABASE_URL to a migrated PostgreSQL database")
+
+    import main
+    from settings import Settings
+
+    monkeypatch.setattr(main, "settings", Settings(DATABASE_URL=database_url))
+    response = client.get("/subscriptions/statuses")
+    assert response.status_code == 200
+    assert response.json() == {}
