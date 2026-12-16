@@ -2,7 +2,7 @@ name: CI
 
 on:
   pull_request:
-    branches: [main, feature/app-configuration, feature/ci-lint]
+    branches: [main, feature/app-configuration, feature/ci-lint, feature/tests-migrations]
   push:
     branches: [main]
 
